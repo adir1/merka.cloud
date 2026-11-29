@@ -1,18 +1,32 @@
 # Desktop initial screens
 
 **Status: draft MVP specification.** The Tauri desktop app has a visual
-preview of the Dashboard, welcome, and cloud choice screens. It opens on the
-Dashboard and reports setup status as unavailable because no status source is
-implemented. Cloud setup, enrollment, and service management are not
+preview of the Dashboard, welcome, and cloud choice screens in its bundled
+Bootstrap UI. It opens on the Dashboard and reports service status and
+Workspace mode as unavailable because no status source is implemented.
+Cloud setup, enrollment, and service management are not
 implemented. Visual presentation follows the
 [approved cross-platform style guide](../design/style-guide.md).
 
+The functional design distinguishes **Bootstrap mode** for bundled setup and
+recovery from **Workspace mode** for service-delivered UI. The scaffold starts
+in Bootstrap mode and cannot enter Workspace mode until local files, service
+state, compatibility and session authorization can be verified.
+Bootstrap installation and repair are expected to download components from
+the Internet and must prompt before changes. A service requiring a newer
+desktop app must prompt for an app upgrade.
+
+The preview Dashboard and its Home button belong to Bootstrap, not to an
+implemented Workspace. The service will deliver the Workspace dashboard and
+cloud-related flows. The shell's recovery UI remains available independently;
+navigation between these surfaces and handling unfinished flows need design.
+
 ## Flow and scope
 
-**Dashboard is the home screen.** A **Home** button remains available in a
-consistent location throughout the desktop UI, including during wizards, and
-returns the user to Dashboard. How an in-progress wizard is handled when
-leaving it remains to be decided.
+**The preview Dashboard is Bootstrap's home screen.** A **Home** button remains
+available throughout the bundled preview, including its wizards, and returns
+to that Dashboard. Service-delivered Workspace navigation and how an
+in-progress wizard is handled when leaving it remain to be decided.
 
 The hybrid flow gives a first-time user a guided welcome and a returning user
 a simple Dashboard overview. Wizards use full-page views, not popups over the
@@ -57,14 +71,16 @@ with completed setup or authorization.
   progress and make the result and next step clear. Exact resume and recovery
   behavior needs to be defined with the implementation.
 
-## 3. Dashboard (home)
+## 3. Bootstrap Dashboard (home)
 
 **Purpose:** Give the user a quick understanding of the current state and the
 most useful next action without a crowded dashboard, including when returning
 home from a wizard before setup is complete.
 
-- Show a compact overview of the active cloud and this computer, plus one
-  context-appropriate next action. Use actual available information, not
+- Show a compact overview of the active cloud and this computer when the
+  service can securely provide it, plus one context-appropriate next action.
+  Keep the dashboard useful for installation and recovery without a service.
+  Use actual available information, not
   placeholder success states. Exact fields and action priority are open.
 - Put secondary details and less frequent actions behind a clearly labeled
   **More** control. Keep important status, necessary context, and critical
@@ -86,6 +102,17 @@ The proposed Basic, Intermediate, and Advanced presentation levels in the
 style guide are not implemented or required to build these first screens.
 Start with a focused Basic-style layout and use More for secondary detail.
 
+## Future model management
+
+Once Workspace and the underlying services exist, the service-delivered UI
+should present local model recommendations and let the user review hardware
+fit, source, license, size and download before approving it. Show download,
+verification, readiness and failure states, and clearly identify local versus
+remote inference. An installed verified model may be used offline; a stale
+cached recommendation must be labeled. The desktop preview does not currently
+detect hardware, download models or run inference. See
+[local model management](../architecture/local-model-management.md).
+
 ## Boundaries and decisions before functional setup
 
 - The desktop app is a local control plane; keep service work in its existing
@@ -93,11 +120,10 @@ Start with a focused Basic-style layout and use More for secondary detail.
   not general shell or filesystem access. See
   [desktop-first setup](../architecture/desktop-first-setup.md).
 - Cloud creation, joining, and device enrollment require their real trust
-  flows, not a visual-only success. The desktop-first proposal permits
-  desktop-originated cloud creation, while the
-  [security architecture](../architecture/security.md) anchors cloud
-  authority in mobile devices. Reconcile custody and bootstrap before
-  implementing that path.
+  flows, not a visual-only success. Mobile-first authority is recommended,
+  and desktop-first creation is supported; desktop authority custody,
+  bootstrap and recovery must be specified before implementation. See the
+  [security architecture](../architecture/security.md).
 - Decide what reliably distinguishes first run, incomplete setup, and a
   returning user, and what to show when that state cannot be read.
 - Decide what happens to progress when the user selects Home during a wizard

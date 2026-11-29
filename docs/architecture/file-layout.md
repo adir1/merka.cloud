@@ -23,7 +23,7 @@ The app detects whether the Bun components are installed for the active OS user 
   clouds/<cloud-id>/    cloud.json  node.key  membership.json  owner.key-ref
   profiles/<profile-id>/  memory.sqlite  chats/  index/      (sqlite-vec)
   services/  bin/  logs/  state.json                       (ports, pids)
-  models/    *.gguf cache — per-user service home, inference-capable nodes only
+  models/    model cache — per-user service home, inference-capable nodes only
   spaces/    manifests only — pointers to user-chosen shared folders
 ```
 
@@ -31,20 +31,22 @@ The app detects whether the Bun components are installed for the active OS user 
 - `profiles/` holds one directory per Merka-native profile on this node: private agent memory, chat history, indexes, and that profile's temporary OS-account UUID/API-like identifier. No database or private context is shared across profiles.
 - `services/bin/` holds the installed service programs and any service-managed runtime dependencies. The Bun runtime may be managed there or supplied separately; its distribution is not yet decided.
 - `services/` also holds runtime state for `agent-core` and its `inference-service` and `memory-service` subprocesses (such as ports and PIDs), and their logs. The exact executable and state formats remain to be designed.
-- `models/` is the GGUF cache for this service home. It exists only on inference-capable devices (see §4).
+- `models/` is the model cache for this service home. Initial desktop inference targets GGUF; other formats require a supported engine and separate design (see §4).
 - `spaces/` holds manifests only — pointers to user-chosen shared folders, never copies of their contents.
 
 ## 3. Privacy on a shared computer
 
 The per-OS-user home supports the safety rules in `desktop-first-setup.md` §3, but its location alone does not guarantee privacy. Installers and services must enforce appropriate OS permissions on credentials, private agent memory, chat history, and indexes, and must not share tokens or databases across profiles. Each OS account has its own Merka service home; a shared location or permissive access controls can break this boundary.
 
-Profiles are Merka-native and managed by the cloud (`security.md` §2 and §4); enrollment may use phone pairing or a desktop-first flow. Each OS user's Merka home generates a temporary UUID/API-like identifier. A root mobile or desktop authority captures that identifier on the selected Merka profile. The device lease is the authoritative security boundary; the UUID only identifies which family member's context is in use. It must not be inferred from a username or OS account name, and local OS login alone must not silently enroll a person into a cloud.
+Profiles are Merka-native and managed by the cloud (`security.md` §2 and §4); enrollment may use phone pairing or a desktop-first flow. Each OS user's Merka home generates a temporary UUID/API-like identifier. A root mobile or desktop authority captures that identifier on the selected Merka profile. The device lease authorizes the node; an OS-protected local context enforces the user boundary, and the UUID is only a profile association, not a credential. It must not be inferred from a username or OS account name, and local OS login alone must not silently enroll a person into a cloud.
 
 ## 4. Models and inference
 
 Models live only on inference-capable devices. Within one OS user's service home, `models/` is shared by the services and profiles authorized to use them; per-profile copies of multi-GB files are wasteful. Agent-core enforces grants for service access, while OS permissions govern direct file access. Sharing one physical cache across OS-user homes is not specified.
 
-Devices without local inference reach AI remotely over the Tailnet to an inference-capable Merka node. If no AI-capable device is available at all, an OpenAI-compatible endpoint outside the Merka cloud is the fallback — today that is OpenRouter, managed by agent-core (`AGENTS.md`). Which inference route is in use, and its data-flow boundary, must be visible before it is enabled (setup flow step 6, `desktop-first-setup.md` §4).
+The planned Merka-curated static catalog provides pinned model recommendations and hardware guidance. Selection and verified downloads are service responsibilities, not Tauri responsibilities; the model manifest records the artifact revision and digest. An installed verified compatible model can run offline. See [local model management](local-model-management.md) for catalog trust and acquisition details.
+
+Devices without local inference may reach AI remotely over the Tailnet to an authorized inference-capable Merka node. If no AI-capable device is available, an OpenAI-compatible endpoint outside the Merka cloud is a possible fallback — today that is OpenRouter, managed by agent-core (`AGENTS.md`). Which inference route is in use, and its data-flow boundary, must be visible and approved under applicable policy before it is enabled (setup flow step 6, `desktop-first-setup.md` §4); do not silently send data to an external provider.
 
 ## 5. Backup
 
@@ -59,14 +61,14 @@ Externalizing models is a future option, not an exception to the service-home ru
 
 The separately installed Tauri app is the setup and coordination control plane, not the cloud service or the host of the service processes.
 
-- **Separate installation and detection.** The platform installs the Tauri app in its normal location. On launch, the app checks the active OS user's service installation and registration, distinguishing missing, stopped, and running services; if needed, it guides the user through installing and configuring the Bun components in that user's Merka home. The packaging and delivery of Bun and service dependencies are open; Git is not assumed to be required.
+- **Separate installation and detection.** The platform installs the Tauri app in its normal location. In **Bootstrap mode**, the app checks the active OS user's files, service installation and registration, distinguishing missing, stopped, unavailable, damaged and running services. It prompts before installing or repairing Bun components in that user's Merka home. Service and dependency downloads from the Internet are expected; exact packaging and delivery remain open and Git is not assumed to be required.
 - **Background services.** The intended initial default is per-OS-user workers: `agent-core` runs as the background daemon and manages `inference-service` and `memory-service` as subprocesses, restarting them if they exit (`AGENTS.md`). The platform registration mechanism and behavior outside an OS login session remain to be designed. Closing the Tauri app must not stop running services.
-- **App responsibilities.** The app guides the first-run wizard (the 7 setup steps in `desktop-first-setup.md` §4), service start/stop/restart, status and health, and updates to both components. Lifecycle operations require narrow, authenticated local IPC; loopback access alone is not authentication. Updates must be authorized, integrity-verified, and recoverable. Exact IPC and health endpoints remain open.
+- **App responsibilities.** Bootstrap mode guides service installation, recovery and updates. Once a compatible, authorized service is available, **Workspace mode** displays its service-delivered cloud setup and operational flows, including the applicable steps in `desktop-first-setup.md` §4; cloud operations and credential storage remain in Merka services. Transitions require verified local state and compatibility; prompt to update the service or, if required by a newer service, the desktop app. Lifecycle operations require narrow, authenticated local IPC; loopback access alone is not authentication. Updates must be authorized, integrity-verified, and recoverable. Exact IPC, compatibility and health contracts remain open.
 - **Removal.** The service removal flow must offer to stop and unregister the background services and clearly distinguish removing programs from retaining or deleting user data. Platform or store uninstallers may not support interactive prompts, so a supported cleanup path must be designed rather than relying solely on an uninstall prompt.
 
 ## 7. Owner-key recovery
 
-Deferred to `security.md` §6 (Mobile Key Custody & Device Recovery), which covers key custody, handover between phones, and device recovery. If that section proves incomplete for the desktop install flow, it is revisited in a future iteration — this document does not invent a recovery story.
+Deferred to `security.md` §6 (Authority Key Custody & Device Recovery). Mobile-first is recommended, but desktop-first authority creation is supported; desktop custody, handover and recovery still require design. This document does not invent a recovery story.
 
 ## 8. What this settles, and what remains open
 
@@ -92,5 +94,5 @@ Still open (from `desktop-first-setup.md` §5):
 ## References
 
 - `desktop-first-setup.md` — shared-computer identity model (§3), 7-step setup flow (§4), open decisions (§5)
-- `security.md` — trust hierarchy (§2), leased device credentials and desktop storage (§3), member profiles (§4), mobile key custody and device recovery (§6)
+- `security.md` — trust hierarchy (§2), leased device credentials and desktop storage (§3), member profiles (§4), authority key custody and device recovery (§6)
 - `platform-overview.md` — the 7 functional planes

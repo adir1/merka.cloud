@@ -17,7 +17,7 @@ Merka.cloud is a local-first, multi-device agent platform. The local services, s
 | `infra/` | Existing deployment and infrastructure configuration |
 | `tools/fabric` | Existing Fabric and transcript utilities |
 
-The desktop app is intended to guide Bun service installation, configure service availability for OS-user profiles, and coordinate updates to the app and services. Extension management is a future capability. The current Tauri 2 scaffold does not yet install or manage services, map profiles, deliver updates, or manage extensions; those operations require an explicit authorization and integrity model.
+The desktop app has two intended modes: **Bootstrap mode** guides Internet-based service installation and recovery, while **Workspace mode** displays UI flows delivered by the Merka service and delegates cloud operations to it. Closing the app must not stop the services, which can also serve authorized devices in the cloud. The current Tauri 2 scaffold implements neither mode's service integration, installation, profile mapping, updates, nor extension management; those operations require an explicit authorization and integrity model.
 
 The shared-computer security model and onboarding flow remain under design in [the desktop-first setup proposal](docs/architecture/desktop-first-setup.md). The desktop shell is a local control plane, not a replacement for the Bun services. It must not treat node or Tailnet membership as profile authorization or receive broad shell/filesystem privileges.
 
