@@ -1,11 +1,16 @@
 # Merka Desktop
 
-The Tauri 2 desktop configurator and orchestrator scaffold. Its intended role is to guide installation and configuration of Merka's Bun services, ensure those services are available to the appropriate OS-user profiles, and coordinate verified updates to the desktop app and services. Extension management is planned for a future iteration.
+The Tauri 2 desktop configurator and orchestrator scaffold has two intended modes:
 
-This scaffold does not yet perform service installation, profile mapping, updates, or extension management. It does not replace `agent-core` or provide the UI with general shell or filesystem access. See the [desktop-first setup proposal](../../docs/architecture/desktop-first-setup.md) for the shared-computer security and onboarding model.
+- **Bootstrap mode** uses bundled setup and recovery UI to check the active OS user's local files and services and, with the user's confirmation, download, install, repair, and update Merka services and dependencies from the Internet.
+- **Workspace mode** displays the evolving UI served by `agent-core` and delegates cloud operations and credentials to Merka services. The shell may bundle or cache resources, but closing it must not stop the services or prevent access by authorized cloud devices.
+
+Transitions and recovery are explicit, including a prompt to upgrade the desktop app when the service is too new. This scaffold does not yet perform installation, profile mapping, updates, service-delivered UI, or extension management. It does not replace `agent-core` or provide the UI with general shell or filesystem access. See the [desktop-first setup proposal](../../docs/architecture/desktop-first-setup.md) for the shared-computer security and onboarding model.
+
+The bundled entry point in `src/main.ts` starts only the Bootstrap UI in `src/bootstrap.ts`. Its Dashboard and Getting Started screens are previews; service status is unknown, and installation, cloud creation and joining are unavailable. Workspace mode is not a bundled dashboard or an unauthenticated service URL: its future service-delivered UI requires verified local service state, compatibility and an authorized session, with Bootstrap remaining available for recovery.
 
 For the approved cross-platform visual and accessibility direction, see the [style guide](../../docs/design/style-guide.md).
-The [initial screens specification](../../docs/desktop/initial-screens.md) describes the MVP flow. The UI currently opens on a Dashboard with unavailable status and offers a preview of Getting Started. Cloud creation and joining are not yet available; navigating the preview does not change setup.
+The [initial screens specification](../../docs/desktop/initial-screens.md) describes the MVP flow. Future model recommendations and local inference are service responsibilities, described in [local model management](../../docs/architecture/local-model-management.md); they are not implemented in the desktop preview.
 
 ## Development
 

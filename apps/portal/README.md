@@ -4,6 +4,8 @@ The portal publishes static website assets and exposes a public API for cryptogr
 
 The Worker is implemented in TypeScript with Hono and Cloudflare D1. D1 stores only the signed public directory record and lookup fields; it does not store user profiles or cloud content.
 
+A separate, static Merka-curated model catalog is proposed for the website; see [local model management](../../docs/architecture/local-model-management.md). It is not implemented and does not use the cloud registry as a model catalog.
+
 ## Directory API
 
 - `POST /api/clouds` registers a cloud using a compact signed record in `{ "signedRecord": "..." }`.

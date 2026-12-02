@@ -18,11 +18,16 @@ A **Multi-Process Architecture** (1 Main Agent Daemon + 2 Managed Sub-Processes 
 
 ### Desktop Configurator & Orchestrator (`apps/desktop`)
 
-The Tauri 2 desktop app is the local configurator and lifecycle manager for Merka's Bun services. It is responsible for guiding service installation and configuration, checking that services are available to the relevant signed-in OS profiles, and coordinating updates to itself and the Bun services. Extension management is a future capability.
+The Tauri 2 desktop app is the local configurator and lifecycle manager for Merka's Bun services. Use these names for its two modes:
+
+- **Bootstrap mode:** The bundled setup and recovery UI detects the active OS user's local installation, prompts before installation or repair, and downloads and verifies Merka services and dependencies from the Internet. It remains available when the services are missing, unavailable, or incompatible.
+- **Workspace mode:** The app displays UI flows served by `agent-core` and calls Merka services for cloud operations. The shell may bundle or cache resources, but the service delivers the evolving workspace. Credentials are kept by the Merka service, not the UI.
+
+Transitions and recovery must be explicit: validate the active user's local files and service state, prompt for changes, and handle both a service that needs upgrading and a service that requires a newer desktop app. Do not equate an unreachable service with a missing installation. Closing the app must not stop the services; other authorized cloud devices may continue to use them. Extension management is a future capability.
 
 The desktop app is a control plane, not a replacement for `agent-core`, `inference-service`, or `memory-service`. Keep service work in those processes and use a narrow, authenticated local IPC contract for lifecycle operations. Do not grant the UI general shell, filesystem, or machine-administrator access; run services with least privilege in the OS profile whose access they represent. An enrolled node or Tailnet identity does not grant a local profile access to another profile's credentials or data.
 
-The initial app is scaffolding only: service installation, profile mapping, update delivery, and extension management are not implemented. Design those operations with explicit authorization, integrity verification, clear per-profile scope, and recoverable updates before enabling them.
+The initial app is scaffolding only: service installation, profile mapping, update delivery, service-delivered UI, and extension management are not implemented. Design those operations with explicit authorization, integrity verification, clear per-profile scope, and recoverable updates before enabling them.
 
 ### Local Process Breakdown
 

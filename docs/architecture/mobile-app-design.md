@@ -7,12 +7,13 @@
 ## What is established
 
 - Merka is local-first: files remain on their devices, under their OS permissions. A cloud's signed policy and member context govern access; Tailnet provides connectivity, not Merka authorization.
-- The mobile Cloud Authority signs cloud genesis, device leases and cloud-wide policy decisions. Authority operations require Owner confirmation and device authentication as specified in the security architecture. Hardware-backed custody, algorithms, backup and recovery need validation on each platform.
+- Mobile-first authority custody is recommended, and desktop-first cloud creation is also supported. When the phone holds the Cloud Authority, it signs cloud genesis, device leases and cloud-wide policy decisions with Owner confirmation and device authentication as specified in the security architecture. Hardware-backed custody, algorithms, backup and recovery need validation on each platform.
 - Pairing requires proof of possession of the device key and an exact match against an authorized Tailnet identity in the same session. A QR code alone is not proof. Failure or unavailable verification leaves enrollment pending.
 - Desktop-originated policy changes can be provisional on that desktop only. Approval must bind the exact change and base policy; peers verify signatures and policy history, not just CRDT convergence.
 - Leases default to 30 days, with renewal beginning seven days before expiry in an available app session. Revocation reaches each peer only when it receives the signed record; a disconnected peer may accept an otherwise valid lease until expiry. Tailnet removal is a separate follow-up.
 - The portal is a public discovery directory, not an account provider or policy authority. Cloud administration requires no portal login.
 - The mobile app is an Expo development-build scaffold with React Native and `llama.rn`; it does not yet implement enrollment, networking, sync, model lifecycle or inference. `@merka/core` contains preliminary types, not finalized transport or authorization contracts.
+- Future mobile on-device inference should use the shared [Merka-curated model catalog and local selection design](local-model-management.md), adapted to mobile hardware, storage, runtime and lifecycle rather than the desktop process topology. Local model downloads and inference remain deferred from the MVP below.
 
 ## MVP proposal
 
