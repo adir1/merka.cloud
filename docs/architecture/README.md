@@ -2,6 +2,7 @@
 
 - [Platform overview](platform-overview.md) — preserved functional architecture.
 - [Security architecture](security.md) — Tailnet-based identity, cloud boundaries, enrollment, and trust.
+- [Device status tracking](device-status-tracking.md) — Yjs presence timestamps, mesh isolation, and service availability signals.
 - [Desktop-first setup](desktop-first-setup.md) — proposed cross-platform desktop target and shared-computer identity model.
 - [Mobile app design](mobile-app-design.md) — proposed mobile MVP, key journeys, and dependencies.
 - [Local model management](local-model-management.md) — curated static catalog, hardware-aware selection, and offline model lifecycle.

@@ -20,16 +20,18 @@ The app detects whether the Bun components are installed for the active OS user 
 
 ```
 ~/merka/
-  clouds/<cloud-id>/    cloud.json  node.key  membership.json  owner.key-ref
+  clouds/<cloud-id>/    cloud.json  topology.json  node.key  node.lease  owner.key-ref
   profiles/<profile-id>/  memory.sqlite  chats/  index/      (sqlite-vec)
   services/  bin/  logs/  state.json                       (ports, pids)
   models/    model cache — per-user service home, inference-capable nodes only
   spaces/    manifests only — pointers to user-chosen shared folders
 ```
 
-- `clouds/` holds one directory per cloud this node belongs to: the cloud record, the node key, membership, and a reference to the Owner key (never the key itself).
+- `clouds/` holds one directory per cloud this node belongs to: the cloud record, the Master-signed topology (including the active shared peer API key), this device's control-plane key and lease, and a reference to the Master key (never the key itself). The topology is secret-bearing despite being signed and must not be published to the public discovery directory. The private control-plane key is held by the service and is never included in the topology.
 - `profiles/` holds one directory per Merka-native profile on this node: private agent memory, chat history, indexes, and that profile's temporary OS-account UUID/API-like identifier. No database or private context is shared across profiles.
+- Each local SQLite database gets its own unique encryption key, generated on the device during cloud creation or enrollment. The key is stored separately from SQLite in secure OS storage or a hardware-backed enclave where available and usable without prompting. Otherwise, a plaintext key file is kept under the active OS user's Merka service home with restrictive permissions and an enrollment warning. This fallback does not protect against malware running as that OS user or an OS administrator.
 - `services/bin/` holds the installed service programs and any service-managed runtime dependencies. The Bun runtime may be managed there or supplied separately; its distribution is not yet decided.
+- The Tauri app and its paired service carry a versioned, deployment-package Tauri-to-service IPC key in their respective packages. The service accepts at most the current and two previous key generations during supported updates. This key is not stored with cloud credentials in `clouds/` and is distinct from the shared peer API key, device key, and lease.
 - `services/` also holds runtime state for `agent-core` and its `inference-service` and `memory-service` subprocesses (such as ports and PIDs), and their logs. The exact executable and state formats remain to be designed.
 - `models/` is the model cache for this service home. Initial desktop inference targets GGUF; other formats require a supported engine and separate design (see §4).
 - `spaces/` holds manifests only — pointers to user-chosen shared folders, never copies of their contents.
@@ -38,11 +40,11 @@ The app detects whether the Bun components are installed for the active OS user 
 
 The per-OS-user home supports the safety rules in `desktop-first-setup.md` §3, but its location alone does not guarantee privacy. Installers and services must enforce appropriate OS permissions on credentials, private agent memory, chat history, and indexes, and must not share tokens or databases across profiles. Each OS account has its own Merka service home; a shared location or permissive access controls can break this boundary.
 
-Profiles are Merka-native and managed by the cloud (`security.md` §2 and §4); enrollment may use phone pairing or a desktop-first flow. Each OS user's Merka home generates a temporary UUID/API-like identifier. A root mobile or desktop authority captures that identifier on the selected Merka profile. The device lease authorizes the node; an OS-protected local context enforces the user boundary, and the UUID is only a profile association, not a credential. It must not be inferred from a username or OS account name, and local OS login alone must not silently enroll a person into a cloud.
+Profiles are Merka-native and managed by the cloud (`security.md` §2 and §4); enrollment may use phone pairing or a desktop-first flow. Each OS user's Merka home generates a temporary UUID/API-like identifier. A root mobile or desktop authority captures that identifier on the selected Merka profile. The signed topology and shared peer API key authorize routine peer traffic; the device key and lease authenticate requests to the Master. An OS-protected local context enforces the user boundary, and the UUID is only a profile association, not a credential. It must not be inferred from a username or OS account name, and local OS login alone must not silently enroll a person into a cloud.
 
 ## 4. Models and inference
 
-Models live only on inference-capable devices. Within one OS user's service home, `models/` is shared by the services and profiles authorized to use them; per-profile copies of multi-GB files are wasteful. Agent-core enforces grants for service access, while OS permissions govern direct file access. Sharing one physical cache across OS-user homes is not specified.
+Models live only on inference-capable devices. Within one OS user's service home, `models/` is shared by that user's Merka services and local contexts; per-profile copies of multi-GB files are wasteful. There are no per-profile cloud grants for model use. OS permissions govern direct file access. Sharing one physical cache across OS-user homes is not specified.
 
 The planned Merka-curated static catalog provides pinned model recommendations and hardware guidance. Selection and verified downloads are service responsibilities, not Tauri responsibilities; the model manifest records the artifact revision and digest. An installed verified compatible model can run offline. See [local model management](local-model-management.md) for catalog trust and acquisition details.
 
@@ -50,10 +52,11 @@ Devices without local inference may reach AI remotely over the Tailnet to an aut
 
 ## 5. Backup
 
-Pure B's visible folder makes backup easy to find — and easy to get wrong. Two rules:
+Pure B's visible folder makes backup easy to find — and easy to get wrong. Three rules:
 
 1. **Back up databases consistently.** Use SQLite's backup API or capture a consistent snapshot with writers stopped; include any required WAL alongside the database, or checkpoint it on clean shutdown before copying. Copying a live database and its WAL separately does not guarantee a consistent backup.
 2. **Exclude `models/` and `services/logs/` from routine backup and sync.** Models are multi-GB and re-downloadable; back up a `models/manifest.json` (model id, revision, hash) instead of the weights. Same for logs.
+3. **Do not assume a database backup is restorable without its key.** SQLite keys are unique to each local database and device; secure OS storage may make a key non-exportable. Backup and recovery of those keys need a separate design. Do not copy a plaintext fallback key into ordinary sync or backup without explicitly addressing its exposure.
 
 Externalizing models is a future option, not an exception to the service-home rule in §1. It requires a separate design for paths, permissions, integrity, and shared access.
 
