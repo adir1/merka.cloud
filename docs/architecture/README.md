@@ -6,6 +6,7 @@
 - [Desktop-first setup](desktop-first-setup.md) — proposed cross-platform desktop target and shared-computer identity model.
 - [Mobile app design](mobile-app-design.md) — proposed mobile MVP, key journeys, and dependencies.
 - [Local model management](local-model-management.md) — curated static catalog, hardware-aware selection, and offline model lifecycle.
+- [Extensibility and services](extensibility.md) — proposed cloud-wide service registry, local extensions, marketplace boundary, and open design challenges.
 - [File layout and installation](file-layout.md) — per-user Bun service home and its relationship to the separately installed desktop app.
 - [Monorepo foundation](../decisions/0001-monorepo-foundation.md) — initial module boundaries and scaffold choices.
 
