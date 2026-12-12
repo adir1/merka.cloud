@@ -49,18 +49,16 @@ jobs:
             platform: windows
             architecture: x64
             target: x86_64-pc-windows-msvc
-            bundles: msi,nsis
+            bundles: nsis
             artifact_paths: |
-              apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
-              apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+              apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/**
           - runner: windows-11-arm
             platform: windows
             architecture: arm64
             target: aarch64-pc-windows-msvc
-            bundles: msi,nsis
+            bundles: nsis
             artifact_paths: |
-              apps/desktop/src-tauri/target/aarch64-pc-windows-msvc/release/bundle/msi/*.msi
-              apps/desktop/src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/*.exe
+              apps/desktop/src-tauri/target/aarch64-pc-windows-msvc/release/bundle/**
           - runner: macos-15
             platform: macos
             architecture: arm64
@@ -79,8 +77,10 @@ jobs:
         if: matrix.architecture == 'arm64'
         run: rustup target add "${{ matrix.target }}"
       - name: Build Tauri installers
+        env:
+          BUNDLES: ${{ matrix.platform == 'windows' && needs.prepare.outputs.channel == 'stable' && 'msi,nsis' || matrix.bundles }}
         working-directory: apps/desktop
-        run: bun run tauri build --config '{"version":"${{ needs.prepare.outputs.version }}"}' --target "${{ matrix.target }}" --bundles "${{ matrix.bundles }}" --ci --no-sign
+        run: bun run tauri build --config '{"version":"${{ needs.prepare.outputs.version }}"}' --target "${{ matrix.target }}" --bundles "${BUNDLES}" --ci --no-sign
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}-${{ matrix.architecture }}

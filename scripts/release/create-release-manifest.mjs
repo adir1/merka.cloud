@@ -92,8 +92,13 @@ for (const group of expectedGroups) {
   }
   if (component === "merka-desktop" && os === "windows") {
     const extensions = new Set(files.map((file) => file.slice(file.lastIndexOf(".")).toLowerCase()));
-    if (!extensions.has(".msi") || !extensions.has(".exe")) {
-      throw new Error("Windows desktop artifact must contain both MSI and NSIS installers");
+    const hasMsi = extensions.has(".msi");
+    if (!extensions.has(".exe") || (channel === "stable") !== hasMsi) {
+      throw new Error(
+        channel === "stable"
+          ? "Stable Windows desktop artifacts must contain both MSI and NSIS installers"
+          : "Windows prerelease artifacts must contain an NSIS installer and must not contain an MSI",
+      );
     }
   }
   if (component === "merka-desktop" && os === "macos" && !files.some((file) => file.endsWith(".dmg"))) {

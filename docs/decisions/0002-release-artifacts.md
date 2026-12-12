@@ -23,17 +23,19 @@ third-party extensions.
    `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json`, and
    the three service `package.json` files must have the same `X.Y.Z` version.
    The workflow validates this invariant. Pushes to `main` produce
-   `X.Y.Z-<run-number>.<run-attempt>` prereleases, using numeric identifiers so
-   Tauri can package the Windows MSI; the release manifest records the `main`
-   channel. A stable GitHub Release is produced only from a `vX.Y.Z` tag
+   `X.Y.Z-<run-number>.<run-attempt>` prereleases; the release manifest records
+   the `main` channel. Windows prereleases use NSIS only because Tauri's MSI
+   bundler restricts prerelease version identifiers. A stable GitHub Release
+   is produced only from a `vX.Y.Z` tag
    matching all four component versions.
    A maintainer chooses the next MAJOR, MINOR, or PATCH version based on the
    public contract; CI does not infer a compatibility bump from commit text.
    Keep the root Bun lockfile synchronized when versions change. The baseline
    services may split into independent SemVer streams once their compatibility
    contracts and update manager support it.
-2. **Desktop platform targets.** Publish the Tauri desktop installer for
-   Windows x64 and ARM64 (MSI and NSIS) and Apple Silicon macOS arm64 (DMG).
+2. **Desktop platform targets.** Publish Tauri desktop installers for Windows
+   x64 and ARM64 (NSIS on prereleases; MSI and NSIS on stable releases) and
+   Apple Silicon macOS arm64 (DMG).
    Publish standalone Bun-compiled executables for `agent-core`,
    `inference-service`, and `memory-service` on those same OS/architecture
    combinations. Do not build Intel macOS or Linux artifacts in the initial
