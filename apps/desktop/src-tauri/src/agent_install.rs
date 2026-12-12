@@ -10,8 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-const REPOSITORY: &str = "adir1/merka.cloud";
-const RELEASES_API: &str = "https://api.github.com/repos/adir1/merka.cloud/releases?per_page=100";
+const REPOSITORY: &str = "worlddelights/merka.cloud";
 const MAX_AGENT_BYTES: u64 = 1_073_741_824;
 
 #[derive(Default)]
@@ -200,7 +199,9 @@ fn client() -> Result<reqwest::Client, String> {
 async fn find_agent_core_release(expected_version: Option<&str>) -> Result<ReleaseAsset, String> {
     let client = client()?;
     let response = client
-        .get(RELEASES_API)
+        .get(format!(
+            "https://api.github.com/repos/{REPOSITORY}/releases?per_page=100"
+        ))
         .header(ACCEPT, "application/vnd.github+json")
         .send()
         .await
@@ -277,7 +278,7 @@ async fn find_agent_core_release(expected_version: Option<&str>) -> Result<Relea
         let release_url = release
             .get("html_url")
             .and_then(Value::as_str)
-            .filter(|url| url.starts_with("https://github.com/adir1/merka.cloud/releases/"))
+            .filter(|url| url.starts_with(&format!("https://github.com/{REPOSITORY}/releases/")))
             .ok_or_else(|| format!("GitHub returned an invalid release page for {tag}."))?
             .to_owned();
         let channel = if release

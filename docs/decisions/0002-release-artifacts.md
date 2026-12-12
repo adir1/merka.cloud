@@ -71,12 +71,13 @@ third-party extensions.
    releases until the signed-metadata format, trusted key, and verifier are
    implemented. Releases are immutable: CI refuses to replace assets under an
    existing tag; publish a new SemVer prerelease or stable version instead.
-   The initial interactive first-start bootstrap accepts explicit user
-   approval, downloads only the exact GitHub repository asset selected for the
-   displayed release, and verifies its bytes against GitHub's HTTPS release
-   API SHA-256 digest. This authenticates the download path and detects
-   corruption but is not a publisher signature; it is not sufficient for
-   unattended installation or background updates.
+   The official release source is `worlddelights/merka.cloud`. The initial
+   interactive first-start bootstrap accepts explicit user approval,
+   downloads only the exact repository asset selected for the displayed
+   release, and verifies its bytes against GitHub's HTTPS release API SHA-256
+   digest. This authenticates the download path and detects corruption but is
+   not a publisher signature; it is not sufficient for unattended
+   installation or background updates.
 7. **Unsigned local-testing builds.** The initial workflow does not code-sign
    or notarize desktop installers. Document and address OS warnings when
    testing; define publisher identity, signing-key custody, rotation, and

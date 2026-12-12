@@ -11,11 +11,12 @@ In the native Tauri app, `src/main.ts` first checks for
 `%USERPROFILE%\merka\services\bin\agent-core.exe` on Windows or
 `~/merka/services/bin/agent-core` on macOS. If it is absent, a startup gate
 asks before downloading the latest matching GitHub Release asset into that
-fixed location. The installer shows download and install progress, checks
-GitHub's published SHA-256 digest, and records the installed version under
-`services/installed.json`. Declining exits the app. If the binary already
-exists, startup proceeds without checking for a newer release. This flow does
-not yet launch or supervise `agent-core`.
+fixed location. Releases are discovered from the official
+`worlddelights/merka.cloud` GitHub repository. The installer shows download
+and install progress, checks GitHub's published SHA-256 digest, and records the
+installed version under `services/installed.json`. Declining exits the app. If
+the binary already exists, startup proceeds without checking for a newer
+release. This flow does not yet launch or supervise `agent-core`.
 
 The browser-based Bootstrap preview skips native installation detection and
 starts directly at the Dashboard. Its Dashboard and Getting Started screens
