@@ -453,6 +453,127 @@ h2 {
   margin: 0 auto;
 }
 
+.first-start {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 32px;
+}
+
+.first-start-card {
+  width: min(100%, 560px);
+  padding: 36px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgb(24 28 34 / 96%);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 28%);
+}
+
+.first-start-card h1 {
+  font-size: clamp(32px, 5vw, 46px);
+}
+
+.release-version {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 25px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.release-version strong {
+  color: #f3f1ea;
+  font-variant-numeric: tabular-nums;
+}
+
+.release-integrity {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.setup-error {
+  margin: 22px 0 0;
+  color: #ffb8ad;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.install-progress {
+  margin-top: 24px;
+}
+
+.install-progress label {
+  display: block;
+  margin-bottom: 10px;
+  color: #e7eaf0;
+  font-size: 14px;
+}
+
+.install-progress progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: #303741;
+}
+
+.install-progress progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: #303741;
+}
+
+.install-progress progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--gold);
+  transition: width 160ms ease;
+}
+
+.install-progress progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--gold);
+}
+
+.progress-detail,
+.install-location {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.first-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.button-quiet {
+  border: 1px solid #68717b;
+  background: transparent;
+  color: #e7eaf0;
+  cursor: pointer;
+}
+
+.button-quiet:hover {
+  background: #252b32;
+}
+
+.first-start-actions .button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.install-location {
+  margin-top: 16px;
+}
+
 .choice-content .lead {
   margin-bottom: 32px;
 }
@@ -610,6 +731,7 @@ footer {
 @media (forced-colors: active) {
   .button-primary,
   .button-secondary,
+  .button-quiet,
   .home-button,
   .back-button,
   .more summary {

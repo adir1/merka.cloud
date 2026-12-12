@@ -27,7 +27,7 @@ Transitions and recovery must be explicit: validate the active user's local file
 
 The desktop app is a control plane, not a replacement for `agent-core`, `inference-service`, or `memory-service`. Keep service work in those processes and use a narrow, authenticated local IPC contract for lifecycle operations. Do not grant the UI general shell, filesystem, or machine-administrator access; run services with least privilege in the OS profile whose access they represent. An enrolled node or Tailnet identity does not grant a local profile access to another profile's credentials or data.
 
-The initial app is scaffolding only: service installation, profile mapping, update delivery, service-delivered UI, and extension management are not implemented. Design those operations with explicit authorization, integrity verification, clear per-profile scope, and recoverable updates before enabling them.
+The initial app is scaffolding with a minimal Tauri first-start gate that can prompt for, download, verify against GitHub's published SHA-256 asset digest, and place `agent-core` in the active user's fixed Merka service home. It does not launch or supervise the agent. Profile mapping, service lifecycle management, signed update metadata and background updates, service-delivered UI, and extension management are not implemented. Design those operations with explicit authorization, integrity verification, clear per-profile scope, and recoverable updates before enabling them.
 
 ### Local Process Breakdown
 

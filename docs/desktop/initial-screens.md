@@ -1,11 +1,13 @@
 # Desktop initial screens
 
-**Status: draft MVP specification.** The Tauri desktop app has a visual
-preview of the Dashboard, welcome, and cloud choice screens in its bundled
-Bootstrap UI. It opens on the Dashboard and reports service status and
-Workspace mode as unavailable because no status source is implemented.
-Cloud setup, enrollment, and service management are not
-implemented. Visual presentation follows the
+**Status: draft MVP specification.** The native Tauri app now performs a
+minimal first-start check before showing the bundled Bootstrap Dashboard. If
+the fixed per-user `agent-core` executable is absent, it prompts to install
+the latest Windows x64/ARM64 or Apple Silicon macOS GitHub release, displays download/install progress,
+and exits when installation is declined. The browser preview skips this
+native check. After this gate, the Dashboard, welcome, and cloud choice screens
+remain visual previews; service health, cloud setup, enrollment, and process
+management are not implemented. Visual presentation follows the
 [approved cross-platform style guide](../design/style-guide.md).
 
 The functional design distinguishes **Bootstrap mode** for bundled setup and
