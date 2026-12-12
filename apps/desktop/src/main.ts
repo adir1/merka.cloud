@@ -1,5 +1,5 @@
 import "./style.css";
-import { mountBootstrap } from "./bootstrap";
+import { mountDesktopStartup } from "./startup";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 
@@ -8,4 +8,4 @@ if (!app) {
 }
 
 // Workspace mode requires verified service state, compatibility, and a secure session.
-mountBootstrap(app);
+void mountDesktopStartup(app);

@@ -9,6 +9,7 @@
 - [Extensibility and services](extensibility.md) — proposed cloud-wide service registry, local extensions, marketplace boundary, and open design challenges.
 - [File layout and installation](file-layout.md) — per-user Bun service home and its relationship to the separately installed desktop app.
 - [Monorepo foundation](../decisions/0001-monorepo-foundation.md) — initial module boundaries and scaffold choices.
+- [Desktop and service release artifacts](../decisions/0002-release-artifacts.md) — SemVer release train, first-install order, and initial Windows/macOS packages.
 
 Treat the service contracts in `modules/core` as a starting point. Record transport, versioning, lifecycle, persistence, and trust decisions here before expanding them.
 

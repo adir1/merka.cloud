@@ -1,0 +1,183 @@
+name: Package and release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: ${{ github.ref_type != 'tag' || !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      channel: ${{ steps.version.outputs.channel }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve release version
+        id: version
+        run: node scripts/release/resolve-version.mjs
+
+  verify:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun test
+      - run: bun run --filter @merka/desktop build:ui
+
+  build-desktop:
+    needs: [prepare, verify]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            platform: windows
+            architecture: x64
+            target: x86_64-pc-windows-msvc
+            bundles: msi,nsis
+            artifact_paths: |
+              apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+              apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+          - runner: windows-11-arm
+            platform: windows
+            architecture: arm64
+            target: aarch64-pc-windows-msvc
+            bundles: msi,nsis
+            artifact_paths: |
+              apps/desktop/src-tauri/target/aarch64-pc-windows-msvc/release/bundle/msi/*.msi
+              apps/desktop/src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/*.exe
+          - runner: macos-15
+            platform: macos
+            architecture: arm64
+            target: aarch64-apple-darwin
+            bundles: dmg
+            artifact_paths: apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bun install --frozen-lockfile
+      - name: Install target Rust toolchain
+        if: matrix.architecture == 'arm64'
+        run: rustup target add "${{ matrix.target }}"
+      - name: Build Tauri installers
+        working-directory: apps/desktop
+        run: bun run tauri build --config '{"version":"${{ needs.prepare.outputs.version }}"}' --target "${{ matrix.target }}" --bundles "${{ matrix.bundles }}" --ci --no-sign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}-${{ matrix.architecture }}
+          path: ${{ matrix.artifact_paths }}
+          if-no-files-found: error
+          retention-days: 7
+
+  build-services:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - agent-core
+          - inference-service
+          - memory-service
+        target:
+          - runner: windows-latest
+            os: windows
+            architecture: x64
+            bun_target: bun-windows-x64
+            extension: .exe
+          - runner: windows-11-arm
+            os: windows
+            architecture: arm64
+            bun_target: bun-windows-arm64
+            extension: .exe
+          - runner: macos-15
+            os: macos
+            architecture: arm64
+            bun_target: bun-darwin-arm64
+            extension: ""
+    runs-on: ${{ matrix.target.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Compile standalone service executable
+        run: |
+          node -e "require('node:fs').mkdirSync('release-assets', { recursive: true })"
+          bun build "modules/${{ matrix.service }}/src/index.ts" --compile --target="${{ matrix.target.bun_target }}" --outfile="release-assets/${{ matrix.service }}-${{ needs.prepare.outputs.version }}-${{ matrix.target.os }}-${{ matrix.target.architecture }}${{ matrix.target.extension }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.service }}-${{ matrix.target.os }}-${{ matrix.target.architecture }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [prepare, verify, build-desktop, build-services]
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+      - name: Build release manifest and checksums
+        run: |
+          node scripts/release/create-release-manifest.mjs \
+            --assets-dir release-assets \
+            --version "${{ needs.prepare.outputs.version }}" \
+            --commit "$GITHUB_SHA" \
+            --channel "${{ needs.prepare.outputs.channel }}"
+      - name: Attest release asset provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release-assets/published/*
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_CHANNEL: ${{ needs.prepare.outputs.channel }}
+        run: |
+          mapfile -d '' assets < <(find release-assets/published -maxdepth 1 -type f -print0)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "No release assets were prepared." >&2
+            exit 1
+          fi
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; refusing to replace its assets." >&2
+            exit 1
+          fi
+
+          args=(--target "$GITHUB_SHA" --title "Merka $RELEASE_VERSION")
+          if [ "$RELEASE_CHANNEL" != "stable" ]; then
+            args+=(--prerelease)
+            notes="Automated main-branch prerelease for local testing. Source commit: $GITHUB_SHA."
+          else
+            notes="Stable SemVer release. Source commit: $GITHUB_SHA."
+          fi
+          gh release create "$RELEASE_TAG" "${assets[@]}" "${args[@]}" --notes "$notes"
