@@ -17,9 +17,9 @@ Merka.cloud is a local-first, multi-device agent platform. The local services, s
 | `infra/` | Existing deployment and infrastructure configuration |
 | `tools/fabric` | Existing Fabric and transcript utilities |
 
-The desktop app has two intended modes: **Bootstrap mode** guides Internet-based service installation and recovery, while **Workspace mode** displays UI flows delivered by the Merka service and delegates cloud operations to it. Closing the app must not stop the services, which can also serve authorized devices in the cloud. The current Tauri 2 scaffold implements neither mode's service integration, installation, profile mapping, updates, nor extension management; those operations require an explicit authorization and integrity model.
+The desktop app has two intended modes: **Bootstrap mode** guides Internet-based service installation and recovery, while **Workspace mode** displays UI flows delivered by the Merka service and delegates cloud operations to it. By default, Desktop starts `agent-core` in the active OS user's context and keeps it running while the app remains in the tray/menu bar; explicit Quit or user logoff stops it. Machine-wide system-service elevation is scheduled post-MVP and is not part of MVP setup. The current Tauri 2 scaffold implements neither mode's service integration, installation, profile mapping, updates, nor extension management; those operations require an explicit authorization and integrity model.
 
-The shared-computer security model and onboarding flow remain under design in [the desktop-first setup proposal](docs/architecture/desktop-first-setup.md). The desktop shell is a local control plane, not a replacement for the Bun services. It must not treat node or Tailnet membership as profile authorization or receive broad shell/filesystem privileges.
+The [desktop-first setup proposal](docs/architecture/desktop-first-setup.md) records the initial per-user lifecycle and shared-computer boundaries; platform-specific service integration and onboarding flows remain under design. The desktop shell is a local control plane, not a replacement for the Bun services. It must not treat node or Tailnet membership as profile authorization or receive broad shell/filesystem privileges.
 
 ## Getting started
 
@@ -30,7 +30,7 @@ bun install
 bun run dev:agent-core
 ```
 
-The local services bind to loopback by default. `agent-core` uses port `3000`, `inference-service` uses `3001`, and `memory-service` uses `3002`; each exposes a `/health` endpoint.
+The local services bind to loopback by default. `agent-core` uses port `13338` and `inference-service` uses `13339`; both expose a `/health` endpoint. `memory-service` currently uses port `3002` for a temporary health-only listener. Its intended communication with `agent-core` is per-user IPC, with the cross-platform transport still to be designed.
 
 ## Desktop app
 

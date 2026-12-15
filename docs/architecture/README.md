@@ -1,6 +1,7 @@
 # Architecture
 
 - [Platform overview](platform-overview.md) — preserved functional architecture.
+- [Agent-core REST API design](agent-core-rest-api.md) — proposed service-owned HTTP contract, responsibilities, trust boundaries, and OpenAPI decisions.
 - [Security architecture](security.md) — Tailnet-based identity, cloud boundaries, enrollment, and trust.
 - [Device status tracking](device-status-tracking.md) — Yjs presence timestamps, mesh isolation, and service availability signals.
 - [Desktop-first setup](desktop-first-setup.md) — proposed cross-platform desktop target and shared-computer identity model.
@@ -11,7 +12,7 @@
 - [Monorepo foundation](../decisions/0001-monorepo-foundation.md) — initial module boundaries and scaffold choices.
 - [Desktop and service release artifacts](../decisions/0002-release-artifacts.md) — SemVer release train, first-install order, and initial Windows/macOS packages.
 
-Treat the service contracts in `modules/core` as a starting point. Record transport, versioning, lifecycle, persistence, and trust decisions here before expanding them.
+Treat the service contracts in `modules/core` as a starting point. Record transport, protocol compatibility (using unversioned API paths), lifecycle, persistence, and trust decisions here before expanding them.
 
 ## Release process
 

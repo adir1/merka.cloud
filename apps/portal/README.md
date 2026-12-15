@@ -1,6 +1,6 @@
 # Online Portal
 
-The portal publishes static website assets and exposes a public API for cryptographically published Merka cloud identities. Creating or administering a cloud does not require a portal account; after discovery, cloud devices connect and enforce authorization directly.
+The portal publishes static website assets and exposes an optional public API for cryptographically published Merka cloud identities. Creating or administering a cloud does not require a portal account or directory registration; an unregistered cloud can operate among its securely enrolled devices. The directory is a public locator, not the cloud authority or an authorization service. After discovery, cloud devices connect and enforce authorization directly.
 
 The Worker is implemented in TypeScript with Hono and Cloudflare D1. D1 stores only the signed public directory record and lookup fields; it does not store user profiles or cloud content.
 
