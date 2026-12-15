@@ -1,6 +1,6 @@
 import { healthResponse } from "@merka/core";
 
-const port = Number(Bun.env.PORT ?? "3001");
+const port = Number(Bun.env.PORT ?? "13339");
 const hostname = Bun.env.HOST ?? "127.0.0.1";
 
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {
