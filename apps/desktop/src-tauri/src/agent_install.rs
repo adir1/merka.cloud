@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::fs;
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 const REPOSITORY: &str = "worlddelights/merka.cloud";
 const MAX_AGENT_BYTES: u64 = 1_073_741_824;
+const MAX_INSTALLED_RECORD_BYTES: u64 = 16_384;
 
 #[derive(Default)]
 pub struct InstallState {
@@ -71,7 +72,7 @@ fn agent_core_path(app: &AppHandle) -> Result<PathBuf, String> {
         .join(executable))
 }
 
-fn is_agent_installed(path: &Path) -> Result<bool, String> {
+fn agent_file_exists(path: &Path) -> Result<bool, String> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if metadata.file_type().is_file() && metadata.len() > 0 => Ok(true),
         Ok(metadata) if metadata.file_type().is_file() => {
@@ -83,6 +84,113 @@ fn is_agent_installed(path: &Path) -> Result<bool, String> {
             "Could not inspect the agent-core install path: {error}"
         )),
     }
+}
+
+#[cfg(unix)]
+fn is_agent_executable(_path: &Path, metadata: &fs::Metadata) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    metadata.permissions().mode() & 0o111 != 0
+}
+
+#[cfg(not(unix))]
+fn is_agent_executable(path: &Path, _metadata: &fs::Metadata) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"))
+}
+
+fn sha256_file(path: &Path, expected_size: u64) -> Result<String, String> {
+    let mut file = fs::File::open(path)
+        .map_err(|error| format!("Could not read the installed agent-core file: {error}"))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    let mut size = 0u64;
+
+    loop {
+        let bytes_read = file
+            .read(&mut buffer)
+            .map_err(|error| format!("Could not verify the installed agent-core file: {error}"))?;
+        if bytes_read == 0 {
+            break;
+        }
+        size = size
+            .checked_add(bytes_read as u64)
+            .filter(|size| *size <= MAX_AGENT_BYTES)
+            .ok_or_else(|| "The installed agent-core file is larger than expected.".to_owned())?;
+        hasher.update(&buffer[..bytes_read]);
+    }
+
+    if size != expected_size {
+        return Err("The installed agent-core file changed during verification.".into());
+    }
+
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
+fn is_agent_installed(path: &Path, installed_record_path: &Path) -> Result<bool, String> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.file_type().is_file() && metadata.len() > 0 => metadata,
+        Ok(metadata) if metadata.file_type().is_file() => {
+            return Err("The existing agent-core file is empty and needs repair.".into())
+        }
+        Ok(_) => return Err("The agent-core install path is occupied by a non-file.".into()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => {
+            return Err(format!(
+                "Could not inspect the agent-core install path: {error}"
+            ))
+        }
+    };
+
+    if metadata.len() > MAX_AGENT_BYTES {
+        return Err("The installed agent-core file is larger than expected.".into());
+    }
+    if !is_agent_executable(path, &metadata) {
+        return Err("The existing agent-core file is not executable and needs repair.".into());
+    }
+
+    let record_metadata = fs::symlink_metadata(installed_record_path).map_err(|error| {
+        if error.kind() == io::ErrorKind::NotFound {
+            "The installed agent record is missing and needs repair.".to_owned()
+        } else {
+            format!("Could not inspect the installed agent record: {error}")
+        }
+    })?;
+    if !record_metadata.file_type().is_file()
+        || record_metadata.len() == 0
+        || record_metadata.len() > MAX_INSTALLED_RECORD_BYTES
+    {
+        return Err("The installed agent record is invalid and needs repair.".into());
+    }
+
+    let record_bytes = fs::read(installed_record_path)
+        .map_err(|error| format!("Could not read the installed agent record: {error}"))?;
+    let record: Value = serde_json::from_slice(&record_bytes)
+        .map_err(|error| format!("The installed agent record is invalid: {error}"))?;
+    let agent = record
+        .get("agentCore")
+        .ok_or_else(|| "The installed agent record is missing agent-core details.".to_owned())?;
+    let version = agent
+        .get("version")
+        .and_then(Value::as_str)
+        .and_then(|version| semver_tag(version).filter(|parsed| parsed == version))
+        .ok_or_else(|| "The installed agent record has an invalid version.".to_owned())?;
+    let expected_asset_name = target_asset_name(&version)?;
+    if agent.get("assetName").and_then(Value::as_str) != Some(expected_asset_name.as_str()) {
+        return Err("The installed agent record names an unexpected release artifact.".into());
+    }
+
+    let expected_digest = agent
+        .get("sha256")
+        .and_then(Value::as_str)
+        .filter(|digest| digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .map(str::to_ascii_lowercase)
+        .ok_or_else(|| "The installed agent record has an invalid SHA-256 digest.".to_owned())?;
+    if sha256_file(path, metadata.len())? != expected_digest {
+        return Err("The installed agent-core file does not match its recorded SHA-256 digest and needs repair.".into());
+    }
+
+    Ok(true)
 }
 
 fn agent_core_is_installed_for_app(app: &AppHandle) -> Result<bool, String> {
@@ -109,7 +217,7 @@ fn agent_core_is_installed_for_app(app: &AppHandle) -> Result<bool, String> {
         }
     }
 
-    is_agent_installed(&agent_core_path(app)?)
+    is_agent_installed(&agent_core_path(app)?, &services_dir.join("installed.json"))
 }
 
 #[tauri::command]
@@ -381,7 +489,7 @@ fn ensure_service_directories(app: &AppHandle) -> Result<(PathBuf, PathBuf), Str
 
 async fn install_release(app: &AppHandle, release: ReleaseAsset) -> Result<(), String> {
     let destination = agent_core_path(app)?;
-    if is_agent_installed(&destination)? {
+    if agent_file_exists(&destination)? {
         return Err("Merka agent-core is already installed.".into());
     }
 
@@ -568,4 +676,92 @@ pub async fn install_agent_core(
 #[tauri::command]
 pub fn exit_application(app: AppHandle) {
     app.exit(0);
+}
+
+#[cfg(all(
+    test,
+    any(
+        target_os = "windows",
+        all(target_os = "macos", target_arch = "aarch64")
+    )
+))]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicU64;
+
+    static NEXT_TEST_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+    struct TestDirectory(PathBuf);
+
+    impl Drop for TestDirectory {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn installed_agent_fixture(executable: bool) -> (TestDirectory, PathBuf, PathBuf) {
+        let directory = TestDirectory(std::env::temp_dir().join(format!(
+            "merka-agent-install-test-{}-{}",
+            std::process::id(),
+            NEXT_TEST_DIRECTORY.fetch_add(1, Ordering::Relaxed)
+        )));
+        let binary_dir = directory.0.join("bin");
+        fs::create_dir_all(&binary_dir).unwrap();
+        let binary_path = binary_dir.join(if cfg!(target_os = "windows") {
+            "agent-core.exe"
+        } else {
+            "agent-core"
+        });
+        let contents = b"trusted agent core fixture";
+        fs::write(&binary_path, contents).unwrap();
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = if executable { 0o700 } else { 0o600 };
+            fs::set_permissions(&binary_path, fs::Permissions::from_mode(mode)).unwrap();
+        }
+
+        let record_path = directory.0.join("installed.json");
+        let record = serde_json::json!({
+            "agentCore": {
+                "version": "1.2.3",
+                "assetName": target_asset_name("1.2.3").unwrap(),
+                "sha256": format!("{:x}", Sha256::digest(contents)),
+                "installedAt": 1
+            }
+        });
+        fs::write(&record_path, serde_json::to_vec(&record).unwrap()).unwrap();
+
+        (directory, binary_path, record_path)
+    }
+
+    #[test]
+    fn installed_agent_requires_a_matching_recorded_digest() {
+        let (_directory, binary_path, record_path) = installed_agent_fixture(true);
+        assert!(is_agent_installed(&binary_path, &record_path).unwrap());
+
+        fs::write(&binary_path, b"corrupt agent core fixture").unwrap();
+        let error = is_agent_installed(&binary_path, &record_path).unwrap_err();
+        assert!(error.contains("SHA-256"));
+    }
+
+    #[test]
+    fn installed_agent_requires_the_expected_release_artifact() {
+        let (_directory, binary_path, record_path) = installed_agent_fixture(true);
+        let mut record: Value = serde_json::from_slice(&fs::read(&record_path).unwrap()).unwrap();
+        record["agentCore"]["assetName"] = Value::String("unexpected-agent".into());
+        fs::write(&record_path, serde_json::to_vec(&record).unwrap()).unwrap();
+
+        let error = is_agent_installed(&binary_path, &record_path).unwrap_err();
+        assert!(error.contains("unexpected release artifact"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn installed_agent_requires_executable_permissions() {
+        let (_directory, binary_path, record_path) = installed_agent_fixture(false);
+        let error = is_agent_installed(&binary_path, &record_path).unwrap_err();
+        assert!(error.contains("not executable"));
+    }
 }
