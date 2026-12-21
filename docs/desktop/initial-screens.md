@@ -57,21 +57,69 @@ with completed setup or authorization.
   state and a retry action when a status source exists, rather than assuming
   the user is new or returning. The preview has no status source to retry.
 
-## 2. Getting Started: create or join
+## 2. Getting Started: Start New or join existing
 
 **Purpose:** Briefly explain a Merka cloud and offer the two setup paths.
 
 - Show a concise explanation that a cloud brings a person's Merka devices and
-  information together. Present **Create a cloud** and **Join a cloud** as
+  information together. Present **Start New** and **Join Existing** as
   equally clear choices in the full-page wizard, with brief descriptions;
   provide **Back** to return to Welcome and keep **Home** visible.
-- Each choice leads to its respective setup flow once that flow is specified
-  and implemented. Selecting a choice alone must not create or join a cloud.
-  Until a path works, label it as unavailable or coming later rather than
-  simulating success.
+- A cloud is a cryptographic group of enrolled devices. Registration with the
+  public Merka.cloud discovery directory is optional and is not required for
+  creation, membership, or device-to-device operation. A cloud without a
+  directory record is an **unregistered cloud**; its devices still need a
+  verified invitation/pairing flow.
+- Selecting either choice opens its respective setup flow; selection alone
+  must not create or join a cloud. Until a path works, label it as unavailable
+  or coming later rather than simulating success.
 - If a later setup step is cancelled or fails, preserve any safely retained
   progress and make the result and next step clear. Exact resume and recovery
   behavior needs to be defined with the implementation.
+
+### Start New cloud wizard
+
+When the user selects **Start New**, the current device is being prepared as
+the initial Cloud Authority (Master) and first node. The wizard should explain
+that the authority key is generated and retained locally and that losing it
+can affect cloud recovery. Never send the private key to the directory.
+
+Offer an unchecked-by-default checkbox labeled **Skip optional Merka.cloud
+directory registration for now**. Explain that:
+
+- The cloud will still be created and can operate with securely enrolled
+  devices without a public directory record.
+- Skipping publication does not weaken or replace cloud authority, device
+  pairing, Tailnet checks, or authorization.
+- Registration can be initiated later from the Desktop dashboard or an
+  authorized Owner's mobile app.
+
+The flow's intended stages are:
+
+1. Explain the authority role, local-first operation, and that directory
+   registration is only public discovery.
+2. Resolve local prerequisites and show that this device will hold the initial
+   authority. Generate the authority key locally through the platform's
+   validated secure-storage path; derive the genesis `cloudId`.
+3. Establish recovery readiness and create signed cloud genesis/topology,
+   initial device identity, and authorization. These cryptographic bootstrap
+   and recovery contracts are not yet designed; do not make a functional
+   creation flow claim success until they are.
+4. Configure the active OS-user profile association, Tailnet connectivity,
+   and explicit initial content sources/capabilities as their verified
+   service flows become available.
+5. If registration was not skipped, submit the authority-signed public
+   directory record after local creation. Offline or publication failure
+   must leave the cloud intact and show its registry state separately. Never
+   show **Registered** until the directory confirms the record.
+6. Finish on the Bootstrap Dashboard with verified local cloud/service state,
+   the `cloudId` and a clear **Registered** or **Not registered** state.
+   Provide later registration in the Dashboard for an authorized authority.
+
+Cloud creation and publication are separate outcomes: failure to publish must
+not undo a successfully created local cloud, and successful publication does
+not by itself enroll any device. A separate file-indexing and search design
+will specify the Merka indexing pipeline.
 
 ## 3. Bootstrap Dashboard (home)
 
