@@ -22,4 +22,4 @@ Merka.cloud is moving from a collection of infrastructure experiments and API sp
 - The portal requires a real D1 database ID and applied registry migration. The initial signed-record format is provisional and needs first-contact verification, update, deletion, key-rotation, and abuse policies before production use.
 - The mobile app requires a development build to load native inference code; no model lifecycle or device enrollment behavior is defined yet.
 - The Tauri CLI and esbuild still need clean-install validation on each supported desktop platform; see the desktop README for the validation checks.
-- Existing setup, API, security, and Fabric material remains in the repository under its new locations.
+- Existing setup, API, and security material remains in the repository under its new locations. The Fabric utilities moved during the initial scaffold were later removed; they are not part of the current project.

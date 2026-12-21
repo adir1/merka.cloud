@@ -51,7 +51,7 @@ Models live only on inference-capable devices. Within one OS user's service home
 
 The planned Merka-curated static catalog provides pinned model recommendations and hardware guidance. Selection and verified downloads are service responsibilities, not Tauri responsibilities; the model manifest records the artifact revision and digest. An installed verified compatible model can run offline. See [local model management](local-model-management.md) for catalog trust and acquisition details.
 
-Devices without local inference may reach AI remotely over the Tailnet to an authorized inference-capable Merka node. If no AI-capable device is available, an OpenAI-compatible endpoint outside the Merka cloud is a possible fallback — today that is OpenRouter, managed by agent-core (`AGENTS.md`). Which inference route is in use, and its data-flow boundary, must be visible and approved under applicable policy before it is enabled (setup flow step 6, `desktop-first-setup.md` §4); do not silently send data to an external provider.
+Devices without local inference may reach AI remotely over the Tailnet to an authorized inference-capable Merka node. OpenRouter is the initial external-provider fallback. It must remain disabled until explicitly configured in Desktop Settings with a provider API key, automatic-fallback opt-in, a positive monthly spending cap, and a per-request token limit; the default spending cap is $0. `agent-core` stores the API key in the active OS user's secure credential store and enforces the configured limits. The key and usage records are local to that service home and must not enter the topology, Yjs state, logs, or backups. See [local model management](local-model-management.md) for routing and limit rules; do not silently send data to an external provider.
 
 ## 5. Backup
 
@@ -103,4 +103,3 @@ Still open (from `desktop-first-setup.md` §5):
 
 - `desktop-first-setup.md` — shared-computer identity model (§3), 7-step setup flow (§4), open decisions (§5)
 - `security.md` — trust hierarchy (§2), leased device credentials and desktop storage (§3), member profiles (§4), authority key custody and device recovery (§6)
-- `platform-overview.md` — the 7 functional planes
