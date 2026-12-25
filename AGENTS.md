@@ -43,7 +43,7 @@ The initial app is scaffolding with a minimal Tauri first-start gate that can pr
 2. **Inference Engine Sub-Process (`inference-service`)**
 * **Role:** Dedicated local LLM execution.
 * **Executes:** `node-llama-cpp` wrapper listening on local port `13339` or a future OS IPC endpoint using an OpenAI-compatible endpoint.
-* **Why Separate?** Isolates native C++ memory allocation and GPU/CPU thread pools from the main JS event loop. If inference crashes or OOMs, `agent-core` detects the process exit, restarts it in the background, or seamlessly reroutes the active request to OpenRouter without dropping client UI connections or losing CRDT state.
+* **Why Separate?** Isolates native C++ memory allocation and GPU/CPU thread pools from the main JS event loop. If inference crashes or OOMs, `agent-core` detects the process exit and may restart it. External inference is disabled by default (monthly cap $0); it requires Desktop Settings configuration, an API key, explicit automatic-fallback opt-in, and request and monthly usage limits. Only confirmed local unavailability before any response is emitted may trigger one fallback; interrupted or partially streamed requests are never silently replayed externally.
 
 3. **Background Indexer & Memory Process (`memory-service`)**
 * **Role:** Cross-platform file indexing with detailed content extraction, LLM-driven text and image analysis, video frame analysis sampled every 10 seconds, and vector indexing.
@@ -57,7 +57,7 @@ The initial app is scaffolding with a minimal Tauri first-start gate that can pr
 | **Networking & Identity** | Tailscale + Native Bun WS | Embedded in `agent-core` | Direct P2P encrypted mesh between all nodes; zero-trust identity via `tailscale whois`. |
 | **State Synchronization** | Yjs CRDT over Bun WebSockets | Embedded in `agent-core` | Masterless distributed state map; mathematically merges config, active tasks, and event logs across all nodes. |
 | **User Interface (C2)** | SvelteKit (Svelte 5) | Embedded in `agent-core` (`Bun.serve()`) | Fixed node port `13338`; access only through the configured, authorized local or Merka cloud interface. |
-| **Local Inference** | `node-llama-cpp` (CUDA / Metal) | **Isolated Bun process** (`localhost` IPC) | Hardware-accelerated local LLM inference; fallback to OpenRouter managed by `agent-core`. |
+| **Local Inference** | `node-llama-cpp` (CUDA / Metal) | **Isolated Bun process** (`localhost` IPC) | Hardware-accelerated local LLM inference; explicitly configured external fallback is managed and limited by `agent-core`. |
 | **Short-Term Memory** | Yjs CRDT Scratchpad | In-memory within `agent-core` | Replicated across all mesh nodes in real time. |
 | **Long-Term Vector Memory** | `bun:sqlite` + `sqlite-vec` | Shared between `agent-core` & `memory-service` | **CQRS Pattern:** Events synced via CRDT; vectors materialized locally into SQLite. Queries use Scatter-Gather. |
 | **Filesystem Indexing** | Local crawler + `sqlite-vec` | **`memory-service` child process, reached over per-user IPC** | Default indexing runs in the active user's context; cross-device search is executed via WebSocket Scatter-Gather RPC. |

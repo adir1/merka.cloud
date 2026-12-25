@@ -2,7 +2,7 @@
 
 - **Status:** Vision and initial policy direction; plugin runtime, marketplace, service catalog schema, and deployment protocol are not implemented.
 - **Scope:** Cloud-coordinated services, capability discovery and routing, local extensions, and a future Merka.cloud marketplace.
-- **Related:** [Platform overview](platform-overview.md) §6, [security architecture](security.md), [device status tracking](device-status-tracking.md), [local model management](local-model-management.md), [file layout](file-layout.md), and [desktop-first setup](desktop-first-setup.md).
+- **Related:** [Security architecture](security.md), [device status tracking](device-status-tracking.md), [local model management](local-model-management.md), [file layout](file-layout.md), and [desktop-first setup](desktop-first-setup.md).
 
 ## Vision
 
@@ -13,16 +13,6 @@ Users should also be able to discover and add services and extensions from a Mer
 The intent is to coordinate availability and routing cloud-wide, not to make every service execute on every node. Hardware, OS support, local data, user choice, and service-specific requirements determine where a service can run.
 
 The expected experience is an Owner-reviewed recommendation, followed by automatic operation: `agent-core` discovers node capabilities and recommends suitable service placements in the Dashboard. The Owner accepts the capability or service origin and the proposed placement scope once. The cloud then installs the latest compatible release and automatically keeps it current without asking for approval on each version.
-
-## Existing provider sketch in platform-overview.md §6.2
-
-The existing design treats Merka as a capability-oriented system:
-
-- A **provider manifest** describes the capabilities implemented by a local plugin, with Container, Binary, and WASM given as possible provider forms. The example is a Postgres container that can provide `sql.store.v1` and `vector.store.v1`.
-- A **registrar**, described as part of Process 1, scans `/etc/merka/providers/` and registers local implementations into a dependency graph.
-- Section 6.3 resolves requested capabilities against installed providers, applies a preferred-provider setting or heuristic, and binds a selected provider's connection information to its dependent agent.
-
-This is a useful starting point for local capability discovery and late binding. It does not yet define cloud-wide service inventory, marketplace delivery, service lifecycle or data ownership, inter-node routing, nor how the root-level `/etc/merka` paths fit the current per-OS-user service-home design. The present platform overview also predates the fixed baseline of `agent-core`, `inference-service`, and `memory-service`; the relationship between that baseline and arbitrary additional services needs an explicit decision.
 
 ## Separate the concepts
 

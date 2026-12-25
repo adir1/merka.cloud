@@ -15,7 +15,6 @@ Merka.cloud is a local-first, multi-device agent platform. The local services, s
 | `apps/desktop` | Tauri 2 desktop configurator and orchestrator scaffold for local Bun services |
 | `docs/` | Architecture, API/protocol references, and decision records |
 | `infra/` | Existing deployment and infrastructure configuration |
-| `tools/fabric` | Existing Fabric and transcript utilities |
 
 The desktop app has two intended modes: **Bootstrap mode** guides Internet-based service installation and recovery, while **Workspace mode** displays UI flows delivered by the Merka service and delegates cloud operations to it. By default, Desktop starts `agent-core` in the active OS user's context and keeps it running while the app remains in the tray/menu bar; explicit Quit or user logoff stops it. Machine-wide system-service elevation is scheduled post-MVP and is not part of MVP setup. The current Tauri 2 scaffold implements neither mode's service integration, installation, profile mapping, updates, nor extension management; those operations require an explicit authorization and integrity model.
 
@@ -43,4 +42,4 @@ bun run dev:desktop
 
 Build a native app bundle with `bun run build:desktop`. This scaffolds the desktop shell and UI only; it does not yet install, configure, start, or update Bun services.
 
-See each module's README for its current scope. The previous infrastructure guide is preserved at [`docs/archive/legacy-infrastructure.md`](docs/archive/legacy-infrastructure.md).
+See each module's README for its current scope.

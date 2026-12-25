@@ -7,5 +7,3 @@
 - [Decision records](decisions/README.md) — accepted and superseded architecture decisions.
 - API specifications will be added under `docs/api/` after the agent-core contract is reviewed; see the [REST API design](architecture/agent-core-rest-api.md).
 - [Protocol references](protocols/) — preserved external protocol notes.
-- [Archived infrastructure guide](archive/legacy-infrastructure.md) — previous repository setup instructions.
-- [Legacy security architecture](archive/legacy-security.md) — superseded security concepts retained for reference.

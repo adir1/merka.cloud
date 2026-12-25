@@ -1,6 +1,5 @@
 # Architecture
 
-- [Platform overview](platform-overview.md) — preserved functional architecture.
 - [Agent-core REST API design](agent-core-rest-api.md) — proposed service-owned HTTP contract, responsibilities, trust boundaries, and OpenAPI decisions.
 - [Security architecture](security.md) — Tailnet-based identity, cloud boundaries, enrollment, and trust.
 - [Device status tracking](device-status-tracking.md) — Yjs presence timestamps, mesh isolation, and service availability signals.
