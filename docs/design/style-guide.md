@@ -5,11 +5,9 @@ and later mobile, dashboard, and public website work. Exact color values,
 components, and implementation details remain starting points to refine as
 the product is built. Approval is not a claim that current interfaces meet
 these guidelines. It covers visual presentation and interaction, not product
-features, security policy, or file layout. A coordinator reviewed the 14 visual
-references in `docs/design/ideas/` in the primary checkout and supplied the observations
-below; this worktree session could not inspect the images directly. The warm
-gold direction was selected from a visual comparison; the exact values below
-remain starting points and were not sampled from the reference images.
+features, security policy, or file layout. The reference images in
+`docs/design/ideas/` inform the visual direction below. The exact values are
+starting points, not samples taken from those images.
 
 ## Reference direction
 

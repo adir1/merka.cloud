@@ -16,6 +16,25 @@ Bun hosts the service; it is not the engine. The current architecture retains th
 
 The engine contract covers capabilities, readiness, load/unload, streaming, cancellation and errors. Negotiate features such as tools and structured output; “OpenAI-compatible” does not guarantee identical semantics. Report interrupted streams rather than silently replaying or sending them outside the cloud.
 
+## External-provider configuration and fallback
+
+External inference is disabled by default. OpenRouter is the initial supported external provider; additional providers require their own credential handling, pricing, and limit validation. The feature remains unavailable until the active OS user configures it in Desktop Settings:
+
+- Select the provider and model, enter its API key, explicitly enable **Allow automatic fallback**, choose a positive monthly spending cap in USD, and set a maximum total token count per request. A $0 monthly cap disables provider requests and is the default.
+- Desktop hands the API key directly to `agent-core` over authenticated per-user IPC. The service stores it in the OS secure credential store; the UI retains only a masked configured/unconfigured state. If secure credential storage is unavailable, fail closed and keep external inference disabled. Never write the key to a plaintext file, logs, URLs, cloud topology, Yjs state, prompts, or ordinary backups. Provider settings and the usage ledger are per OS user and are not synchronized between devices.
+- Before enabling the feature, explain that the provider receives request text and the conversation context needed for inference. Do not send indexed file contents unless the user approves that content for the specific request. Never send Merka credentials, provider credentials, or tool credentials to the model. External inference cannot execute local tools; any proposed tool call is rejected.
+- Try the local model and an authorized reachable Merka inference node first. Automatic external fallback is allowed only after `agent-core` confirms those routes are unavailable or cannot accept the request, and only before any response content has been emitted. The settings opt-in is the user's standing authorization for this behavior. Show that external fallback may occur in the UI and identify the provider when it does.
+- Never fall back for an invalid request, authorization or policy denial, safety rejection, user cancellation, an uncertain request timeout, or a request that has emitted partial output. Make at most one external attempt for a request; do not silently retry another external provider or replay a failed external request. If the external provider fails or limits are reached, surface the failure and leave the request incomplete.
+
+Enforce these initial usage limits in `agent-core`:
+
+1. The user-selected monthly USD cap applies to requests made by this Merka service home and resets at 00:00 UTC on the first day of each calendar month. Show usage and warn at 80%; deny a request when its maximum projected charge would exceed the remaining allowance. A $0 cap denies all external requests.
+2. Limit external requests to one in flight per service home and at most 4,096 total input-plus-output tokens per request by default. The user may set a lower ceiling. Reject requests that exceed the configured token ceiling or the selected model's context limit.
+3. Before sending, reserve the maximum projected charge for the request using the selected provider/model's current published rates and the configured token ceiling. Serialize reservations so concurrent work cannot exceed the remaining local allowance. If current rates or usage cannot be established, deny the request. Reconcile a completed response against reported usage and release unused reservation; when delivery status or billable usage is uncertain, retain the full reservation until reconciled rather than retrying.
+4. The local ledger limits only requests made through this service home; it cannot account for the API key being used elsewhere or guarantee the provider's final invoice. Use a provider-side hard spending limit as a second boundary where available, and explain this limitation in Desktop Settings. Do not present the local estimate as a guaranteed invoice ceiling.
+
+These are requirements for future Desktop Settings and service behavior, not implemented functionality. A missing key, zero budget, unavailable secure credential storage, unknown pricing, or exhausted limit must result in no external request—not a silent default, provider switch, or unmetered fallback.
+
 ## Starter model tiers
 
 These are **evaluation candidates**, not proven best models. Both repositories list Apache-2.0. Sizes are not memory requirements.
@@ -37,7 +56,7 @@ Run locally per tier and workload; never send hardware or prompts to the catalog
 2. **Check memory.** Require evidence for the exact artifact, engine/version, backend, context and concurrency: peak additional system memory and, for discrete GPUs, GPU memory, including load, runtime and KV cache. Unknown evidence or available capacity means **not verified to fit**. Compare each requirement with **80% of currently available** memory in that pool; this proposed margin is not a guarantee. Count unified memory once; account for already allocated memory without counting it again, and do not assume a running model can be unloaded.
 3. **Check disk.** Require free space for remaining model/engine files and any separate temporary copies, plus **1 GiB** reserve. Preserve the old working model during replacement; recheck resources before loading.
 4. **Choose.** Select the lowest curated preference rank for the tier and platform; break ties by lower estimated peak system memory, then lexicographic artifact ID. Ranks use comparable task-quality and performance evidence. Show the engine, model, source, estimates and uncertainty; allow an alternative that passes the same checks.
-5. **Handle failure.** If none fits, explain the missing capacity, compatibility or evidence and offer another supported tier or approved remote route. Report load failure, memory pressure or eviction; never silently use an external provider.
+5. **Handle failure.** If none fits, explain the missing capacity, compatibility or evidence and offer another supported tier or authorized remote route. External fallback follows the explicit settings and usage policy above. Report load failure, memory pressure or eviction; never silently use an external provider.
 
 Example: with 8 GiB available unified memory, the limit is 6.4 GiB. A **hypothetical** 5 GiB estimate passes; 7 GiB fails. All other checks still apply.
 
@@ -49,11 +68,12 @@ Authenticate snapshots using a separately trusted Merka signing key; reject inva
 
 After approval, download into staging, verify all files and atomically activate only a complete compatible set. Show progress and errors, support cancellation/retry, and retain the working model until replacement succeeds. Never silently download at engine startup. Use the active OS user's `~/merka/models/` or `%USERPROFILE%\merka\models\`; access is scoped to the service home. Mobile storage and eviction require platform-specific design.
 
-An installed, verified compatible model can run offline. Show snapshot age and known advisories; an expired snapshot cannot authorize new downloads. Without installed weights, report that connectivity or another verified acquisition path is needed. Download hosts see connection metadata and requested files; show the source and account requirement. External inference requires an explicitly approved data boundary.
+An installed, verified compatible model can run offline. Show snapshot age and known advisories; an expired snapshot cannot authorize new downloads. Without installed weights, report that connectivity or another verified acquisition path is needed. Download hosts see connection metadata and requested files; show the source and account requirement. External inference requires explicit Desktop Settings configuration and follows the data and usage limits above.
 
 ## Before implementation
 
 - Publish and sign the schema and establish freshness, rollback, incident and key-rotation procedures.
 - Validate the two starter artifacts, engines and licenses; measure memory, quality, latency and responsiveness on supported hardware at the stated context and concurrency. Revisit the 20% and 1 GiB reserves using evidence.
 - Define authenticated engine IPC, runtime packaging and crash recovery; vLLM's [API key does not protect every endpoint](https://docs.vllm.ai/en/stable/serving/online_serving/openai_compatible_server/). Prevent bypass of Merka authorization.
+- Implement Desktop Settings for external-provider credentials, fallback consent, request-token ceilings, monthly spend limits, and a service-owned usage ledger; validate cost reservation and failure behavior before enabling requests.
 - Specify mobile execution, download/eviction behavior and remote inference authorization; embedding models remain a separate workload, not an assumed use of the text models.
