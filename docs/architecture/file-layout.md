@@ -83,7 +83,7 @@ Settled here:
 
 - File layout: Pure B, `~/merka/` under each OS user's profile for the Bun components; the Tauri app is installed separately using platform conventions.
 - Profiles: Merka-native, cloud-managed trust chain; optional OS-account association at first install.
-- Models: inference-capable devices only, shared cache within each service home, Tailnet remote inference, OpenAI-compatible endpoint as fallback.
+- Models: inference-capable devices only, shared cache within each service home, Tailnet remote inference; OpenRouter is the external fallback only when explicitly configured, otherwise there is no external fallback.
 - Desktop app: detects and guides installation of the active user's Bun components, then coordinates their lifecycle.
 - Runtime: one app-managed per-user `agent-core` with two supervised subprocesses is the MVP baseline; machine-wide system-service elevation is scheduled post-MVP.
 - Ports and local IPC: fixed node ports `13338` for `agent-core` and `13339` for `inference-service`; `memory-service` uses per-user IPC. Concurrent user sessions that contend for the fixed ports receive a warning; dynamic ports are deferred.
